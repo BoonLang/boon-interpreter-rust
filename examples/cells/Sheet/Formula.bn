@@ -1,0 +1,14 @@
+FUNCTION dependencies_for_grid(formulas) {
+    formulas
+    |> Expression/dependencies_for_grid()
+}
+
+FUNCTION parse_dependencies(text) {
+    Expression/dependencies(text: text)
+}
+
+FUNCTION evaluate(cell, sheet) {
+    sheet.formulas
+    |> Grid/get(cell: cell)
+    |> Expression/evaluate(values: sheet.values)
+}

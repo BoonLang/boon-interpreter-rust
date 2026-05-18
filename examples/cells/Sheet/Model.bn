@@ -1,0 +1,80 @@
+FUNCTION initial(rows, columns, seed) {
+    [
+        rows: rows
+        columns: columns
+        formulas: Grid/fill(rows: rows, columns: columns, value: TEXT {})
+            |> Grid/update_many(items: seed)
+        values: Grid/fill(rows: rows, columns: columns, value: 0)
+        deps: Map/empty()
+        rev_deps: Map/empty()
+        selected: None
+        editing: None
+        edit_text: TEXT {}
+        last_recomputed_cells: 0
+    ]
+    |> rebuild()
+}
+
+FUNCTION reduce(state, events) {
+    LATEST {
+        state
+        events |> List/map(event, new:
+            event.display_click |> THEN {
+                select(state: state, cell: event.key)
+            }
+        ) |> List/latest()
+        events |> List/map(event, new:
+            event.display_double_click |> THEN {
+                [ ...state selected: event.key editing: event.key edit_text: value(sheet: state, cell: event.key) ]
+            }
+        ) |> List/latest()
+        events |> List/map(event, new:
+            event.editor_text |> THEN {
+                [ ...state edit_text: event.editor_text ]
+            }
+        ) |> List/latest()
+        events |> List/map(event, new:
+            event.editor_key_down |> WHEN {
+                Enter => commit(state: state, cell: event.key, formula: state.edit_text)
+                Escape => [ ...state editing: None edit_text: TEXT {} ]
+                __ => SKIP
+            }
+        ) |> List/latest()
+    }
+}
+
+FUNCTION select(state, cell) {
+    [ ...state selected: cell ]
+}
+
+FUNCTION commit(state, cell, formula) {
+    [ ...state formulas: state.formulas |> Grid/update(cell: cell, value: formula) editing: None edit_text: TEXT {} ]
+    |> rebuild()
+    |> recompute_from(cell: cell)
+}
+
+FUNCTION rebuild(sheet) {
+    Sheet/Formula/dependencies_for_grid(formulas: sheet.formulas)
+    |> WHEN {
+        parsed => [
+            ...sheet
+            deps: parsed.deps
+            rev_deps: parsed.rev_deps
+        ]
+    }
+}
+
+FUNCTION recompute_from(sheet, cell) {
+    dirty: Graph/reachable(start: cell, edges: sheet.rev_deps)
+    [
+        ...sheet
+        values: dirty |> List/fold(sheet.values, item, acc:
+            acc |> Grid/update(cell: item, value: Sheet/Formula/evaluate(cell: item, sheet: sheet))
+        )
+        last_recomputed_cells: dirty |> List/count()
+    ]
+}
+
+FUNCTION value(sheet, cell) {
+    sheet.values |> Grid/get(cell: cell)
+}

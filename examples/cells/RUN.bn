@@ -1,0 +1,30 @@
+-- SOURCE-only 7GUIs Cells app composed from Boon modules and generic elements.
+
+viewport_source: [event: [scroll: SOURCE scroll_x: SOURCE]]
+
+seed_formulas:
+    LIST {
+        [cell: A0 formula: TEXT { 1 }]
+        [cell: A1 formula: TEXT { 2 }]
+        [cell: A2 formula: TEXT { =A0 + A1 }]
+        [cell: B0 formula: TEXT { =sum(A0:A2) }]
+    }
+
+viewport:
+    Sheet/View/viewport(source: viewport_source)
+    |> HOLD state {
+        Sheet/View/reduce_viewport(state: state, source: viewport_source)
+        Sheet/View/reduce_horizontal_viewport(state: state, source: viewport_source)
+    }
+
+visible_sources:
+    Sheet/Sources/visible(rows: 100, columns: Sheet/Columns/A_to_Z(), viewport: viewport)
+
+sheet:
+    Sheet/Model/initial(rows: 100, columns: Sheet/Columns/A_to_Z(), seed: seed_formulas)
+    |> HOLD state {
+        Sheet/Model/reduce(state: state, events: Sheet/Sources/events(visible_sources))
+    }
+
+document:
+    Document/new(root: Sheet/View/document(sheet: sheet, sources: visible_sources, viewport: viewport))

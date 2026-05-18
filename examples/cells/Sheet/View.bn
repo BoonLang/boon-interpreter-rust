@@ -1,0 +1,70 @@
+FUNCTION viewport(source) {
+    [first_row: 0 first_column: 0 visible_rows: 20 visible_columns: 12 source: source]
+}
+
+FUNCTION reduce_viewport(state, source) {
+    LATEST {
+        state
+        source.event.scroll |> THEN { [ ...state first_row: source.event.scroll.first_row source: source] }
+    }
+}
+
+FUNCTION reduce_horizontal_viewport(state, source) {
+    LATEST {
+        state
+        source.event.scroll_x |> THEN { [ ...state first_column: source.event.scroll_x.first_column source: source] }
+    }
+}
+
+FUNCTION document(sheet, sources, viewport) {
+    Element/scroll_area(
+        element: viewport.source
+        child:
+            Element/column(children:
+                LIST {
+                    formula_bar(sheet: sheet)
+                    header_row(columns: sheet.columns)
+                    body_rows(sheet: sheet, sources: sources, viewport: viewport)
+                }
+            )
+    )
+}
+
+FUNCTION formula_bar(sheet) {
+    Element/row(children:
+        LIST {
+            Element/text(text: sheet.selected)
+            Element/text_input(text: sheet.selected |> Sheet/Model/value(sheet: sheet, cell: sheet.selected))
+        }
+    )
+}
+
+FUNCTION header_row(columns) {
+    Element/row(children:
+        LIST { Element/text(text: TEXT {}) }
+        |> List/append_many(items:
+            columns |> List/map(column, new: Element/text(text: column))
+        )
+    )
+}
+
+FUNCTION body_rows(sheet, sources, viewport) {
+    Grid/visible(rows: sheet.rows, columns: sheet.columns, viewport: viewport)
+    |> List/group_by(item, key: item.row)
+    |> List/map(row, new:
+        Element/row(children:
+            LIST { Element/text(text: row.key) }
+            |> List/append_many(items:
+                row.items |> List/map(cell, new: cell_view(sheet: sheet, sources: sources, cell: cell))
+            )
+        )
+    )
+}
+
+FUNCTION cell_view(sheet, sources, cell) {
+    source: sources |> List/find(item, if: item.key == [row: cell.row column: cell.column])
+    sheet.editing == cell |> WHEN {
+        True => Element/text_input(element: source.editor, text: sheet.edit_text)
+        False => Element/text(element: source.display, text: Sheet/Model/value(sheet: sheet, cell: cell))
+    }
+}

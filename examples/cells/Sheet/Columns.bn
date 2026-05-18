@@ -1,0 +1,9 @@
+FUNCTION A_to_Z() {
+    LIST {
+        TEXT { A } TEXT { B } TEXT { C } TEXT { D } TEXT { E } TEXT { F }
+        TEXT { G } TEXT { H } TEXT { I } TEXT { J } TEXT { K } TEXT { L }
+        TEXT { M } TEXT { N } TEXT { O } TEXT { P } TEXT { Q } TEXT { R }
+        TEXT { S } TEXT { T } TEXT { U } TEXT { V } TEXT { W } TEXT { X }
+        TEXT { Y } TEXT { Z }
+    }
+}

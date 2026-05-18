@@ -1,0 +1,26 @@
+FUNCTION visible(rows, columns, viewport) {
+    Grid/visible(rows: rows, columns: columns, viewport: viewport)
+    |> List/map(cell, new: [
+        key: [row: cell.row column: cell.column]
+        display: [event: [click: SOURCE double_click: SOURCE]]
+        editor: [
+            text: SOURCE
+            event: [
+                key_down: [key: SOURCE]
+                blur: SOURCE
+            ]
+        ]
+    ])
+}
+
+FUNCTION events(visible_sources) {
+    visible_sources
+    |> List/map(source, new: [
+        key: source.key
+        display_click: source.display.event.click
+        display_double_click: source.display.event.double_click
+        editor_text: source.editor.text
+        editor_key_down: source.editor.event.key_down.key
+        editor_blur: source.editor.event.blur
+    ])
+}
